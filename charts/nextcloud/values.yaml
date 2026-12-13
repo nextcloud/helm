@@ -1,6 +1,6 @@
 global:
   image:
-   # -- if set it will overwrite all registry entries
+    # -- if set it will overwrite all registry entries
     registry:
 
   security:
@@ -149,6 +149,15 @@ nextcloud:
   datadir: /var/www/html/data
   persistence:
     subPath:
+    # Set to true when you are using a custom image that already contains Nextcloud in
+    # /var/www/html, so the PVC must not be mounted over it. The official image does
+    # not: it rsyncs the code from /usr/src/nextcloud at startup and needs that mount.
+    # When true the /var/www/ and /var/www/html mounts are skipped; the granular ones
+    # (data, config, custom_apps, themes, tmp) are kept either way. With
+    # nginx.enabled=true the nginx sidecar loses the /var/www/html mount too, so its
+    # image must contain the same Nextcloud code: the stock nginx image would serve 404
+    # for every static file.
+    imageContainsCode: false
   # if set, we'll template this list to the NEXTCLOUD_TRUSTED_DOMAINS env var
   trustedDomains: []
   ## SMTP configuration
