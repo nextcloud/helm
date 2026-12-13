@@ -207,7 +207,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
-            {{- if not .Values.nextcloud.persistence.useImageCode }}
+            {{- if not .Values.nextcloud.persistence.imageContainsCode }}
             - name: nextcloud-main
               mountPath: /var/www/
               subPath: {{ ternary "root" (printf "%s/root" .Values.nextcloud.persistence.subPath) (empty .Values.nextcloud.persistence.subPath) }}

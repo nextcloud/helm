@@ -396,7 +396,7 @@ Swift as primary object store env vars
 Create volume mounts for the nextcloud container as well as the cron sidecar container.
 */}}
 {{- define "nextcloud.volumeMounts" -}}
-{{- if not .Values.nextcloud.persistence.useImageCode }}
+{{- if not .Values.nextcloud.persistence.imageContainsCode }}
 - name: nextcloud-main
   mountPath: /var/www/
   subPath: {{ ternary "root" (printf "%s/root" .Values.nextcloud.persistence.subPath) (empty .Values.nextcloud.persistence.subPath) }}
