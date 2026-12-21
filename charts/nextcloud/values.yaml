@@ -609,6 +609,15 @@ redis:
   replica:
     persistence:
       enabled: true
+  # If Redis fails to start with "Can't chdir to '/data': Permission denied", the volume
+  # is not writable by the Redis user (common with hostPath/local-path storage).
+  # Set enabled: true to run an init container that fixes the volume's ownership.
+  volumePermissions:
+    enabled: false
+    image:
+      registry: docker.io
+      # bitnami/os-shell tags are no longer published on Docker Hub
+      repository: bitnamilegacy/os-shell
 
 ##
 ## Collabora chart configuration
