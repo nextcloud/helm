@@ -36,6 +36,9 @@ spec:
         metadata:
           labels:
             {{- include "nextcloud.selectorLabels"  ( dict "component" "cronjob" "rootContext" $ ) | nindent 12 }}
+            {{- if $.Values.valkey.enabled }}
+            {{ include "nextcloud.valkey.fullname" $ }}-client: "true"
+            {{- end }}
             {{- with (mergeOverwrite (dict) $.Values.podLabels .podLabels) }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

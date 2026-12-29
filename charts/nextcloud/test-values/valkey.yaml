@@ -1,0 +1,6 @@
+valkey:
+  enabled: true
+  auth:
+    aclUsers:
+      default:
+        password: "testing123456"

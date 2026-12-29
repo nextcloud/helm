@@ -40,6 +40,7 @@ jobs:
         run: |
           helm repo add bitnami https://charts.bitnami.com/bitnami
           helm repo add collabora-online https://collaboraonline.github.io/online
+          helm repo add valkey https://valkey.io/valkey-helm
 
       - name: Set up chart-testing
         uses: helm/chart-testing-action@v2.9.0
@@ -78,6 +79,10 @@ jobs:
           # test the helm chart with nginx container enabled
           - name: Nginx Enabled
             helm_args: '--helm-extra-set-args "--values charts/nextcloud/test-values/nginx.yaml"'
+
+          # test the helm chart with valkey subchart enabled
+          - name: Valkey Enabled
+            helm_args: '--helm-extra-set-args "--values charts/nextcloud/test-values/valkey.yaml"'
 
           # test the helm chart with horizontal pod autoscaling enabled
           - name: Horizontal Pod Autoscaling Enabled
@@ -118,6 +123,7 @@ jobs:
         run: |
           helm repo add bitnami https://charts.bitnami.com/bitnami
           helm repo add collabora-online https://collaboraonline.github.io/online
+          helm repo add valkey https://valkey.io/valkey-helm
 
       - name: Set up chart-testing
         uses: helm/chart-testing-action@v2.9.0
