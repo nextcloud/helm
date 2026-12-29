@@ -31,6 +31,7 @@ helm install my-release nextcloud/nextcloud
     - [Metrics Configurations](#metrics-configurations)
     - [Headers set on NGINX](#headers-set-on-nginx)
     - [Probes Configurations](#probes-configurations)
+    - [Valkey](#valkey)
     - [Collabora Configuration](#collabora-configuration)
     - [Imaginary](#imaginary)
   - [Cron jobs](#cron-jobs)
@@ -69,6 +70,8 @@ We also package the following helm charts from Bitnami for you to _optionally_ u
 | [Redis](https://github.com/bitnami/charts/tree/main/bitnami/redis)           | For enabling caching            |
 | [PostgreSQL](https://github.com/bitnami/charts/tree/main/bitnami/postgresql) | For use as an external database |
 | [MariaDB](https://github.com/bitnami/charts/tree/main/bitnami/mariadb)       | For use as an external database |
+
+As an alternative to the Bitnami Redis chart, you can enable the official [Valkey](https://github.com/valkey-io/valkey-helm/tree/main/valkey) chart, see [Valkey](#valkey).
 
 ## Prerequisites
 
@@ -197,6 +200,15 @@ The following table lists the configurable parameters of the nextcloud chart and
 | `redis.global.storageClass`                                 | PVC Storage Class  for both Redis&reg; master and replica Persistent Volumes                        | `''`                                                         |
 | `redis.master.persistence.enabled`                          | Enable persistence on Redis&reg; master nodes using Persistent Volume Claims                        | `true`                                                       |
 | `redis.replica.persistence.enabled`                         | Enable persistence on Redis&reg; replica nodes using Persistent Volume Claims                       | `true`                                                       |
+| `valkey.enabled`                                            | Whether to install/use valkey instead of redis for caching and locking                              | `false`                                                      |
+| `valkey.auth.enabled`                                       | Whether to enable password authentication with valkey                                               | `true`                                                       |
+| `valkey.auth.usersExistingSecret`                           | The name of an existing secret with the passwords of the valkey users                               | `""`                                                         |
+| `valkey.auth.aclUsers.default.password`                     | The password nextcloud and valkey use, ignored if `usersExistingSecret` is set                      | `changeme`                                                   |
+| `valkey.auth.aclUsers.default.passwordKey`                  | Password key to be retrieved from `usersExistingSecret` (defaults to `default`)                     | `nil`                                                        |
+| `valkey.service.port`                                       | Port of the valkey service                                                                          | `6379`                                                       |
+| `valkey.persistence.enabled`                                | Enable persistence on valkey using a Persistent Volume Claim                                        | `false`                                                      |
+| `valkey.persistence.size`                                   | Size of the valkey PVC, required if persistence is enabled                                          | `""`                                                         |
+| `valkey.persistence.storageClass`                           | PVC Storage Class for valkey                                                                        | `""`                                                         |
 | `externalRedis.enabled`                                     | Whether to use external Redis                                                                       | `false`                                                      |
 | `externalRedis.host`                                        | Redis host                                                                                          | `""`                                                         |
 | `externalRedis.port`                                        | Redis port                                                                                          | `"6379"`                                                     |
@@ -550,6 +562,28 @@ The nextcloud deployment includes a series of different probes you can use to de
 
 > [!Note]
 > If you are getting errors on initialization (such as `Fatal error: require_once(): Failed opening required '/var/www/html/lib/versioncheck.php'`, but you can get other errors as well), a good first step is to try and enable the startupProbe and/or increase the `initialDelaySeconds` for the `livenessProbe` and `readinessProbe` to something much greater (consider using `120` seconds instead of `10`. This is an especially good idea if your cluster is running on older hardware, has a slow internet connection, or you're using a slower storage class, such as NFS that's running with older disks or a slow connection.
+
+### Valkey
+
+[Valkey](https://valkey.io) is a drop-in replacement for Redis. It is deployed with the [official Valkey chart](https://github.com/valkey-io/valkey-helm/tree/main/valkey) and image, and can be used instead of the `redis` subchart, whose Bitnami images don't receive updates anymore:
+
+```yaml
+redis:
+  enabled: false
+
+valkey:
+  enabled: true
+  auth:
+    aclUsers:
+      default:
+        password: "changeme"
+```
+
+To use a password from an existing secret instead, set `valkey.auth.usersExistingSecret` to its name and store the password in the key `default`, or in the key set in `valkey.auth.aclUsers.default.passwordKey`.
+
+When you switch from `redis` to `valkey`, no data is migrated. Users have to log in again, and the PVCs of Redis are not deleted automatically. Switch while no uploads are running, or in [maintenance mode](#putting-nextcloud-into-maintanence-mode), because file locks are lost as well.
+
+The Sentinel and TLS options of the Valkey chart are not supported.
 
 ### Collabora Configuration
 

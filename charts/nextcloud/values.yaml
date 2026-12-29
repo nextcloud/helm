@@ -611,6 +611,36 @@ redis:
       enabled: true
 
 ##
+## Valkey chart configuration, can be used instead of redis
+## for more options see https://github.com/valkey-io/valkey-helm/tree/main/valkey
+##
+valkey:
+  # can't be combined with redis.enabled. Sentinel and TLS of the valkey chart are not supported here
+  enabled: false
+  auth:
+    enabled: true
+    # name of an existing secret with the passwords of the users in aclUsers (instead of the inline passwords),
+    # must be created ahead of time
+    usersExistingSecret: ""
+    aclUsers:
+      # nextcloud connects as the default user
+      default:
+        permissions: "~* &* +@all"
+        password: "changeme"
+        # Password key to be retrieved from usersExistingSecret (defaults to the username),
+        # may only be set together with usersExistingSecret
+        # passwordKey: ""
+  service:
+    port: 6379
+  # Valkey is used for caching, file locking and sessions only. Without persistence, users have to log in again when the
+  # valkey pod is replaced
+  persistence:
+    enabled: false
+    # required if persistence is enabled, e.g. 8Gi
+    size: ""
+    storageClass: ""
+
+##
 ## Collabora chart configuration
 ## for more options see https://github.com/CollaboraOnline/online/tree/master/kubernetes/helm/collabora-online
 ##

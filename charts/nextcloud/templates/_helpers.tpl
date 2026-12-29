@@ -32,6 +32,31 @@ We truncate at 63 chars because some Kubernetes name fields are limited to this 
 {{- end -}}
 
 {{/*
+Name of the valkey service, as created by the valkey subchart.
+*/}}
+{{- define "nextcloud.valkey.fullname" -}}
+{{- include "valkey.fullname" .Subcharts.valkey -}}
+{{- end -}}
+
+{{/*
+Reject valkey settings the nextcloud container can't be configured for.
+*/}}
+{{- define "nextcloud.valkey.validate" -}}
+{{- if .Values.redis.enabled }}
+{{- fail "redis.enabled and valkey.enabled are mutually exclusive, please enable only one of them." }}
+{{- end }}
+{{- if .Values.valkey.sentinel.enabled }}
+{{- fail "valkey.sentinel.enabled is not supported by this chart. Please deploy valkey separately and configure it in nextcloud.configs." }}
+{{- end }}
+{{- if .Values.valkey.tls.enabled }}
+{{- fail "valkey.tls.enabled is not supported by this chart. Please deploy valkey separately and configure it in nextcloud.configs." }}
+{{- end }}
+{{- if and .Values.valkey.auth.enabled (not (hasKey (.Values.valkey.auth.aclUsers | default dict) "default")) }}
+{{- fail "valkey.auth.enabled needs the user 'default' in valkey.auth.aclUsers, nextcloud connects as this user." }}
+{{- end }}
+{{- end -}}
+
+{{/*
 Create chart name and version as used by the chart label.
 */}}
 {{- define "nextcloud.chart" -}}
@@ -177,7 +202,25 @@ Create environment variables used to configure the nextcloud container as well a
 Redis env vars
 */}}
 {{- define "nextcloud.env.redis" -}}
-{{- if .Values.redis.enabled }}
+{{- if .Values.valkey.enabled }}
+{{- include "nextcloud.valkey.validate" . }}
+- name: REDIS_HOST
+  value: {{ include "nextcloud.valkey.fullname" . }}
+- name: REDIS_HOST_PORT
+  value: {{ .Values.valkey.service.port | quote }}
+{{- if .Values.valkey.auth.enabled }}
+- name: REDIS_HOST_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      {{- if .Values.valkey.auth.usersExistingSecret }}
+      name: {{ tpl .Values.valkey.auth.usersExistingSecret .Subcharts.valkey }}
+      key: {{ .Values.valkey.auth.aclUsers.default.passwordKey | default "default" }}
+      {{- else }}
+      name: {{ include "nextcloud.valkey.fullname" . }}-auth
+      key: default-password
+      {{- end }}
+{{- end }}
+{{- else if .Values.redis.enabled }}
 - name: REDIS_HOST
   value: {{ template "nextcloud.redis.fullname" . }}-master
 - name: REDIS_HOST_PORT
@@ -212,7 +255,10 @@ Redis env vars
   value: {{ .Values.externalRedis.password | quote }}
 {{- end }}
 {{- end }}{{/* end-of redis-enabled*/}}
-{{- if or
+{{- if .Values.valkey.enabled }}
+- name: REDIS_URL
+  value: "redis://{{ if .Values.valkey.auth.enabled }}:$(REDIS_HOST_PASSWORD)@{{ end }}$(REDIS_HOST):$(REDIS_HOST_PORT)"
+{{- else if or
   (and .Values.redis.auth.enabled .Values.redis.auth.password)
   (and .Values.redis.auth.enabled .Values.redis.auth.existingSecret .Values.redis.auth.existingSecretPasswordKey)
   (and .Values.externalRedis.enabled .Values.externalRedis.existingSecret.secretName .Values.externalRedis.existingSecret.passwordKey)
